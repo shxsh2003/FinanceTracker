@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Finance Tracker Preview - Default Design</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header" role="banner">
+    <nav class="navbar" role="navigation" aria-label="Primary Navigation">
+      <a href="#" class="logo" aria-label="Finance Tracker Home">
+        <img src="https://img.icons8.com/ios/50/111827/line-chart--v1.png" alt="Finance Tracker Logo" />
+        Finance Tracker
+      </a>
+    </nav>
+  </header>
+
+  <main class="container content" role="main">
+    <section class="left-section">
+      <h1>Take Control of<br />Your Finances</h1>
+      <p>
+        Easily track your income and expenses. With your budget tracker, you can add your income and expenses anytime, and make smarter decisions for a more secure future.
+      </p>
+    </section>
+
+    <section class="right-section" aria-label="Sign In Form Section">
+      <div class="login-container" role="form" aria-labelledby="login-title">
+        <h2 id="login-title">Sign in</h2>
+        <form class="login-form" id="loginForm" novalidate>
+          <div class="form-group">
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="Email"
+              aria-label="Email"
+              required
+              autocomplete="username"
+            />
+          </div>
+          <div class="form-group">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="Password"
+              aria-label="Password"
+              required
+              autocomplete="current-password"
+            />
+          </div>
+          <div class="form-group checkbox">
+            <input type="checkbox" id="showPassword" aria-describedby="showPasswordLabel" />
+            <label id="showPasswordLabel" for="showPassword">Show Password</label>
+          </div>
+          <div id="errorMessage" style="color: red; margin-bottom: 10px; display: none;"></div>
+          <button type="submit" class="login-btn" aria-label="Log in to your account">Login</button>
+        </form>
+        <p class="signup-text">Don't have an account?</p>
+        <a href="signup.html">
+          <button type="button" class="signup-btn" aria-label="Sign up for an account">SIGNUP</button>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <p>Created by A.B.A</p>
+  </footer>
+
+  <script type="module">
+    // Import Firebase authentication
+    import { auth } from './firebase-config.js';
+    import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+    // Check if user is already logged in
+    auth.onAuthStateChanged((user) => {
+      if (user) {
+        // User is signed in, redirect to dashboard
+        window.location.href = 'dashboard.html';
+      }
+    });
+
+    // Toggle password visibility
+    document.getElementById('showPassword').addEventListener('change', function () {
+      const passwordInput = document.getElementById('password');
+      passwordInput.type = this.checked ? 'text' : 'password';
+    });
+
+    // Handle login form submission
+    document.getElementById('loginForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const errorMessage = document.getElementById('errorMessage');
+      
+      // Clear previous error messages
+      errorMessage.style.display = 'none';
+      
+      // Basic validation
+      if (!email || !password) {
+        errorMessage.textContent = 'Please fill in all fields';
+        errorMessage.style.display = 'block';
+        return;
+      }
+
+      try {
+        // Use Firebase authentication
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        console.log('Login successful:', userCredential.user);
+        // Successful login - redirect to dashboard
+        window.location.href = 'dashboard.html';
+      } catch (error) {
+        console.error('Login error:', error.code, error.message);
+        let errorMsg = 'An error occurred. Please try again.';
+        
+        // Provide more specific error messages
+        switch (error.code) {
+          case 'auth/invalid-email':
+            errorMsg = 'Invalid email address format. Please enter a valid email.';
+            break;
+          case 'auth/user-not-found':
+            errorMsg = 'No account found with this email. Please check your email or sign up.';
+            break;
+          case 'auth/wrong-password':
+          case 'auth/invalid-credential':
+            errorMsg = 'Incorrect email or password. Please try again.';
+            break;
+          case 'auth/too-many-requests':
+            errorMsg = 'Too many failed attempts. Please try again later or reset your password.';
+            break;
+          case 'auth/user-disabled':
+            errorMsg = 'This account has been disabled. Please contact support.';
+            break;
+          case 'auth/network-request-failed':
+            errorMsg = 'Network error. Please check your internet connection.';
+            break;
+          default:
+            errorMsg = `Error: ${error.message}`;
+        }
+        
+        errorMessage.textContent = errorMsg;
+        errorMessage.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

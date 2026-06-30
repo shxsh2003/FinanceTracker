@@ -1,0 +1,3809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Finance Tracker Dashboard</title>
+  <style>
+    /* CSS Variables */
+    :root {
+      --color-darkest: #021024;
+      --color-dark: #052659;
+      --color-medium: #5483B3;
+      --color-light: #7DA0CA;
+      --color-lightest: #C1EFF;
+      
+      --color-primary: var(--color-dark);
+      --color-secondary: var(--color-medium);
+      --color-bg: #ffffff;
+      --color-card-bg: var(--color-lightest);
+      --color-border: var(--color-light);
+      --color-text-main: var(--color-darkest);
+      --color-text-subtle: var(--color-medium);
+      --radius: 0.75rem;
+      --shadow-light: 0 1px 3px rgba(2, 16, 36, 0.1);
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      
+      /* Gradient Colors */
+      --gradient-income: linear-gradient(135deg, var(--color-dark), var(--color-medium));
+      --gradient-expense: linear-gradient(135deg, var(--color-darkest), var(--color-dark));
+      --gradient-daily: linear-gradient(135deg, var(--color-medium), var(--color-light));
+      --gradient-monthly: linear-gradient(135deg, var(--color-dark), var(--color-medium));
+      --gradient-yearly: linear-gradient(135deg, var(--color-dark), var(--color-medium));
+    }
+
+    /* Reset & base */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0; 
+      font-family: var(--font-sans);
+      background: var(--color-bg);
+      color: var(--color-text-main);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      font-size: 16px;
+      line-height: 1.5;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+      position: fixed;
+      width: 100%;
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+    button {
+      font-family: inherit;
+      font-size: 1rem;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      padding: 0;
+      margin: 0;
+    }
+    button:focus, a:focus {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--color-darkest);
+      width: 280px;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 1.5rem;
+      border-right: 1px solid var(--color-dark);
+      box-shadow: var(--shadow-light);
+    }
+    .sidebar h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin-bottom: 2rem;
+      color: #ffffff;
+      user-select: none;
+    }
+
+    /* User Profile Section */
+    .user-profile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 2rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--color-border);
+    }
+    .avatar-container {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      overflow: hidden;
+      margin-bottom: 1rem;
+      border: 2px solid var(--color-primary);
+    }
+    .avatar-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .username {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .sidebar nav {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .sidebar button, .sidebar a {
+      font-weight: 600;
+      font-size: 1rem;
+      color: var(--color-light);
+      background: transparent;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      text-align: left;
+      transition: background-color 0.3s, color 0.3s;
+      user-select: none;
+    }
+    .sidebar button:hover,
+    .sidebar a:hover,
+    .sidebar button:focus-visible,
+    .sidebar a:focus-visible {
+      background: var(--color-dark);
+      color: #ffffff;
+      outline: none;
+      transform: scale(1.02);
+    }
+    .sidebar .active {
+      background: var(--color-medium);
+      color: #ffffff;
+      font-weight: 700;
+      box-shadow: 0 0 8px var(--color-dark);
+    }
+
+    /* Main content */
+    .main-content {
+      flex: 1;
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 1.5rem;
+      background: var(--color-bg);
+      position: relative;
+    }
+    .page-title {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 1.5rem;
+      color: var(--color-darkest);
+      user-select: none;
+    }
+
+    /* Metrics grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .metric-card {
+      background: var(--color-card-bg);
+      padding: 1.25rem 1.5rem;
+      border-radius: var(--radius);
+      box-shadow: 0 4px 15px rgba(2, 16, 36, 0.1);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: default;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .metric-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      opacity: 1;
+      z-index: 0;
+    }
+    .metric-card > * {
+      position: relative;
+      z-index: 1;
+      color: #ffffff;
+    }
+    
+    /* Card specific gradients */
+    .metric-card:nth-child(1)::before {
+      background: var(--gradient-income);
+    }
+    .metric-card:nth-child(2)::before {
+      background: var(--gradient-monthly);
+    }
+    .metric-card:nth-child(3)::before {
+      background: var(--gradient-daily);
+    }
+    .metric-card:nth-child(4)::before {
+      background: var(--gradient-expense);
+    }
+    .metric-card:nth-child(5)::before {
+      background: var(--gradient-yearly);
+    }
+    .metric-card:nth-child(6)::before {
+      background: var(--gradient-expense);
+    }
+
+    .metric-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(2, 16, 36, 0.15);
+    }
+    .metric-title {
+      font-weight: 700;
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+      user-select: text;
+      color: #ffffff;
+    }
+    .metric-value {
+      font-size: 1.75rem;
+      font-weight: 800;
+      user-select: text;
+      color: #ffffff;
+    }
+
+     /* Graph section */
+    .graph-section {
+      background: var(--color-lightest);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: 0 4px 15px rgba(2, 16, 36, 0.1);
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 600px;
+    }
+    .graph-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .graph-header h2 {
+      font-weight: 700;
+      font-size: 1.5rem;
+      color: var(--color-darkest);
+      user-select: none;
+      margin: 0;
+    }
+
+
+    /* Toggle group styling */
+    .toggle-group {
+      display: flex;
+      gap: 0.5rem;
+      background: rgba(2, 16, 36, 0.05);
+      padding: 0.25rem;
+      border-radius: var(--radius);
+      box-shadow: 0 2px 8px rgba(2, 16, 36, 0.05);
+    }
+    .toggle-group button {
+      padding: 0.5rem 1.25rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      color: var(--color-medium);
+      background: transparent;
+      border-radius: calc(var(--radius) - 0.25rem);
+      transition: all 0.3s ease;
+    }
+    .toggle-group button:hover {
+      background: var(--color-light);
+      color: var(--color-darkest);
+    }
+    .toggle-group button.active {
+      background: var(--color-dark);
+      color: #ffffff;
+    }
+
+    /* Canvas & Chart styling */
+    canvas {
+      flex: 1;
+      width: 100% !important;
+      height: calc(100% - 60px) !important;
+      min-height: 400px;
+      max-height: 540px;
+    }
+
+    /* Responsive Design Rules */
+    @media (max-width: 1200px) {
+      .metrics-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      
+      .main-content {
+        padding: 1.5rem;
+      }
+      
+      .graph-section {
+        height: 500px;
+      }
+    }
+
+    @media (max-width: 992px) {
+      .sidebar {
+        width: 240px;
+        padding: 1.5rem 1rem;
+      }
+      
+      .sidebar h1 {
+        font-size: 1.5rem;
+      }
+      
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      
+      .graph-section {
+        height: 450px;
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column;
+      }
+      
+      .sidebar {
+        width: 100%;
+        height: auto;
+        padding: 1rem;
+        border-right: none;
+        border-bottom: 1px solid var(--color-dark);
+      }
+      
+      .sidebar nav {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+      }
+      
+      .sidebar button, .sidebar a {
+        padding: 0.5rem 1rem;
+        font-size: 0.9rem;
+      }
+      
+      .user-profile {
+        flex-direction: row;
+        align-items: center;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+      }
+      
+      .avatar-container {
+        width: 60px;
+        height: 60px;
+        margin-bottom: 0;
+      }
+      
+      .main-content {
+        padding: 1rem;
+        height: auto;
+        overflow-y: auto;
+      }
+      
+      .metrics-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+      
+      .metric-card {
+        padding: 1rem;
+      }
+      
+      .metric-value {
+        font-size: 1.5rem;
+      }
+      
+      .graph-section {
+        height: 400px;
+        padding: 1rem;
+      }
+      
+      .graph-header {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: flex-start;
+      }
+      
+      
+      .toggle-group {
+        width: 100%;
+        justify-content: center;
+      }
+
+      /* Transaction History Responsive Styles */
+      .transaction-history {
+        padding: 1rem;
+      }
+
+      .transaction-filters {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .filter-group {
+        width: 100%;
+      }
+
+      .filter-group select,
+      .filter-group input {
+        width: 100%;
+      }
+
+      .clear-filters {
+        width: 100%;
+        text-align: center;
+      }
+
+      .transaction-table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .transaction-table th,
+      .transaction-table td {
+        padding: 0.75rem;
+        font-size: 0.9rem;
+      }
+
+      .transaction-type {
+        padding: 0.2rem 0.5rem;
+        font-size: 0.8rem;
+      }
+
+      .transaction-amount {
+        font-size: 0.9rem;
+      }
+
+      /* Account Settings Responsive Styles */
+      #account-settings-section {
+        padding: 1rem;
+      }
+
+      .account-settings-content-wrapper {
+        flex-direction: column;
+        gap: 2rem;
+        padding: 1.5rem;
+      }
+
+      .profile-column {
+        flex: none;
+        width: 100%;
+      }
+
+      .form-column {
+        width: 100%;
+      }
+
+      .user-profile-settings {
+        flex-direction: column;
+        text-align: center;
+        gap: 1.5rem;
+      }
+
+      .user-profile-settings .avatar-container {
+        width: 120px;
+        height: 120px;
+      }
+
+      .user-info h3 {
+        font-size: 1.75rem;
+      }
+
+      .user-info p {
+        font-size: 1rem;
+      }
+
+      .settings-form .form-group {
+        margin-bottom: 1.25rem;
+      }
+
+      .input-with-button {
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .input-with-button input {
+        width: 100%;
+      }
+
+      .update-btn {
+        width: 100%;
+      }
+
+      .password-field {
+        width: 100%;
+      }
+
+      .password-field input {
+        width: 100%;
+      }
+
+      .settings-form .form-actions {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .submit-btn {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .sidebar h1 {
+        font-size: 1.25rem;
+      }
+      
+      .sidebar nav {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      
+      .sidebar button, .sidebar a {
+        text-align: center;
+      }
+      
+      .user-profile {
+        flex-direction: column;
+        text-align: center;
+      }
+      
+      .avatar-container {
+        width: 80px;
+        height: 80px;
+      }
+      
+      .page-title {
+        font-size: 1.5rem;
+      }
+      
+      .metric-title {
+        font-size: 0.9rem;
+      }
+      
+      .metric-value {
+        font-size: 1.25rem;
+      }
+      
+      .graph-section {
+        height: 350px;
+      }
+      
+      .toggle-group button {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.8rem;
+      }
+
+      /* Transaction History Small Screen Styles */
+      .transaction-history {
+        padding: 0.75rem;
+      }
+
+      .transaction-filters {
+        gap: 0.75rem;
+      }
+
+      .filter-group select,
+      .filter-group input {
+        padding: 0.5rem;
+        font-size: 0.9rem;
+      }
+
+      .clear-filters {
+        padding: 0.5rem;
+        font-size: 0.9rem;
+      }
+
+      .transaction-table th,
+      .transaction-table td {
+        padding: 0.5rem;
+        font-size: 0.85rem;
+      }
+
+      .transaction-type {
+        padding: 0.15rem 0.4rem;
+        font-size: 0.75rem;
+      }
+
+      .transaction-amount {
+        font-size: 0.85rem;
+      }
+
+      /* Account Settings Small Screen Styles */
+      #account-settings-section {
+        padding: 0.75rem;
+      }
+
+      .account-settings-content-wrapper {
+        padding: 1rem;
+        gap: 1.5rem;
+      }
+
+      .user-profile-settings .avatar-container {
+        width: 100px;
+        height: 100px;
+      }
+
+      .user-info h3 {
+        font-size: 1.5rem;
+      }
+
+      .user-info p {
+        font-size: 0.9rem;
+      }
+
+      .settings-form .form-group {
+        margin-bottom: 1rem;
+      }
+
+      .settings-form label {
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .input-with-button input,
+      .password-field input {
+        padding: 0.6rem;
+        font-size: 0.9rem;
+      }
+
+      .update-btn {
+        padding: 0.6rem;
+        font-size: 0.9rem;
+      }
+
+      .password-toggle {
+        right: 0.5rem;
+      }
+
+      .password-toggle i {
+        font-size: 1.1rem;
+      }
+    }
+
+    /* Add touch-friendly styles for mobile devices */
+    @media (hover: none) {
+      .sidebar button,
+      .sidebar a,
+      .submit-btn,
+      .cancel-btn,
+      .clear-filters {
+        -webkit-tap-highlight-color: transparent;
+      }
+      
+      .form-group input:focus,
+      .form-group select:focus {
+        font-size: 16px; /* Prevents zoom on iOS */
+      }
+    }
+
+    /* Add Transaction Form Styles */
+    .form-container {
+      background: var(--color-lightest);
+      border-radius: var(--radius);
+      padding: 2rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 15px rgba(2, 16, 36, 0.1);
+    }
+
+    .transaction-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 1.5rem;
+    }
+
+    .form-row .form-group {
+      flex: 1;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .form-group label {
+      font-weight: 600;
+      color: var(--color-darkest);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      padding: 0.75rem;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-size: 1rem;
+      color: var(--color-darkest);
+      background: white;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--color-medium);
+      box-shadow: 0 0 0 2px rgba(84, 131, 179, 0.2);
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .submit-btn,
+    .cancel-btn {
+      padding: 0.75rem 1.5rem;
+      border-radius: var(--radius);
+      font-weight: 600;
+      transition: all 0.3s ease;
+      flex: 1;
+    }
+
+    .submit-btn {
+      background: var(--color-dark);
+      color: white;
+      border: none;
+    }
+
+    .submit-btn:hover {
+      background: var(--color-darkest);
+      transform: translateY(-1px);
+    }
+
+    .cancel-btn {
+      background: white;
+      color: var(--color-dark);
+      border: 1px solid var(--color-border);
+    }
+
+    .cancel-btn:hover {
+      background: var(--color-lightest);
+      border-color: var(--color-medium);
+    }
+
+    .error-message {
+      color: #dc2626;
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+      display: none;
+    }
+
+    .info-message {
+      color: #052659;
+      font-size: 0.875rem;
+      margin-top: 0.25rem;
+      display: none;
+    }
+
+    .form-group.error input {
+      border-color: #dc2626;
+    }
+
+    .form-group.warning input {
+      border-color: #f59e0b;
+    }
+
+    .form-group.success input {
+      border-color: #10b981;
+    }
+
+    .form-group.error .error-message {
+      display: block;
+    }
+
+    @media (max-width: 768px) {
+      .form-row {
+        flex-direction: column;
+        gap: 1rem;
+      }
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(2, 16, 36, 0.5);
+      z-index: 1000;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal.active {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: var(--color-bg);
+      width: 90%;
+      max-width: 600px;
+      border-radius: var(--radius);
+      position: relative;
+      animation: modalSlideIn 0.3s ease;
+    }
+
+    @keyframes modalSlideIn {
+      from {
+        transform: translateY(-20px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .modal-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: var(--color-darkest);
+    }
+
+    .close-modal {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      color: var(--color-dark);
+      cursor: pointer;
+      padding: 0.5rem;
+      margin: -0.5rem;
+      line-height: 1;
+    }
+
+    .close-modal:hover {
+      color: var(--color-darkest);
+    }
+
+    .form-container {
+      padding: 1.5rem;
+    }
+
+    /* Add Transaction History styles */
+    .transaction-history {
+      display: none;
+      background: var(--color-bg);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .transaction-history.active {
+      display: block;
+    }
+
+    .transaction-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      background: var(--color-lightest);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .transaction-table th,
+    .transaction-table td {
+      padding: 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .transaction-table th {
+      background: var(--color-dark);
+      color: white;
+      font-weight: 600;
+    }
+
+    .transaction-table tr:hover {
+      background: rgba(84, 131, 179, 0.1);
+    }
+
+    .transaction-type {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.25rem 0.75rem;
+      border-radius: 1rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+    }
+
+    .transaction-type.income {
+      background: rgba(16, 185, 129, 0.1);
+      color: #047857;
+    }
+
+    .transaction-type.expense {
+      background: rgba(239, 68, 68, 0.1);
+      color: #dc2626;
+    }
+
+    .transaction-amount {
+      font-family: monospace;
+      font-weight: 600;
+    }
+
+    .transaction-amount.income {
+      color: #047857;
+    }
+
+    .transaction-amount.expense {
+      color: #dc2626;
+    }
+
+    .transaction-filters {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .filter-group select,
+    .filter-group input {
+      padding: 0.5rem;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      background: white;
+    }
+
+    .clear-filters {
+      padding: 0.5rem 1rem;
+      background: var(--color-dark);
+      color: white;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .clear-filters:hover {
+      background: var(--color-darkest);
+    }
+
+    .no-transactions {
+      text-align: center;
+      padding: 2rem;
+      color: var(--color-text-subtle);
+      font-style: italic;
+    }
+
+    /* Add this CSS in the style section */
+    .export-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(2, 16, 36, 0.5);
+      z-index: 1000;
+      backdrop-filter: blur(4px);
+    }
+
+    .export-modal.active {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .export-modal-content {
+      background: var(--color-bg);
+      width: 90%;
+      max-width: 600px;
+      border-radius: var(--radius);
+      position: relative;
+      animation: modalSlideIn 0.3s ease;
+    }
+
+    .export-modal-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--color-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .export-modal-header h3 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: var(--color-darkest);
+    }
+
+    .export-form-container {
+      padding: 1.5rem;
+    }
+
+    .export-options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .export-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+    }
+
+    /* Account Settings Section */
+    #account-settings-section {
+      padding-top: 2rem;
+    }
+
+    .account-settings-content-wrapper {
+      display: flex;
+      gap: 5rem;
+      align-items: center;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 2.5rem; /* Increased padding inside the container */
+      background: var(--color-card-bg); /* Add a background color for the container */
+      border-radius: var(--radius);
+      box-shadow: 0 8px 20px rgba(2, 16, 36, 0.15); /* Add a prominent shadow */
+      border: 1px solid var(--color-light); /* Add a border */
+    }
+
+    .profile-column {
+      flex: 0 0 250px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 0;
+    }
+
+    .form-column {
+      flex: 1;
+      max-width: 550px;
+      margin-top: 0;
+    }
+
+    .user-profile-settings {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 0;
+      padding: 0;
+      background: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    .user-profile-settings .avatar-container {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+      border: 3px solid var(--color-primary);
+      box-shadow: 0 4px 12px rgba(2, 16, 36, 0.15);
+      position: relative;
+    }
+
+    .user-profile-settings .avatar-container img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .user-info {
+      text-align: center;
+      width: 100%;
+    }
+
+    .user-info h3 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--color-darkest);
+      margin: 0;
+    }
+
+    .user-info p {
+      font-size: 1.1rem;
+      color: var(--color-medium);
+      margin: 0.6rem 0 0;
+    }
+
+    .settings-form .form-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .settings-form label {
+      display: block;
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+      color: var(--color-darkest);
+    }
+
+    .input-with-button {
+      gap: 1rem;
+    }
+
+    .input-with-button input {
+      padding: 0.85rem 1.1rem;
+      border: 2px solid var(--color-light);
+      font-size: 1.05rem;
+    }
+
+    .update-btn {
+      padding: 0.85rem 1.4rem;
+      font-size: 0.95rem;
+    }
+
+    .password-field {
+      position: relative;
+    }
+
+    .password-field input {
+      padding: 0.85rem 1.1rem;
+      padding-right: 2.8rem;
+      border: 2px solid var(--color-light);
+      font-size: 1.05rem;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--color-medium);
+      cursor: pointer;
+      padding: 0.35rem;
+    }
+
+    .password-toggle:hover {
+      color: var(--color-darkest);
+    }
+
+    .password-toggle i {
+      font-size: 1.3rem;
+    }
+
+    .settings-form .form-actions {
+      margin-top: 2rem;
+    }
+
+    .submit-btn {
+      padding: 1.1rem;
+      font-size: 1.05rem;
+    }
+
+    /* Media queries for responsiveness */
+    @media (max-width: 768px) {
+      .account-settings-content-wrapper {
+        flex-direction: column;
+        align-items: center;
+        gap: 2rem;
+        padding: 0 1rem;
+      }
+
+      .profile-column {
+        flex: none;
+        width: 100%;
+        padding-top: 0;
+      }
+
+      .form-column {
+        width: 100%;
+        max-width: 100%;
+        margin-top: 0;
+      }
+
+      .user-profile-settings {
+        margin-bottom: 1rem;
+      }
+
+      .page-title {
+        margin-left: 1rem;
+      }
+    }
+
+    /* Custom Alert Box Styles */
+    .custom-alert {
+        display: none;
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 15px 25px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 500;
+        z-index: 1000;
+        animation: slideIn 0.5s ease-out;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .alert-success {
+        background-color: #10B981;
+        border-left: 4px solid #059669;
+    }
+
+    .alert-error {
+        background-color: #EF4444;
+        border-left: 4px solid #DC2626;
+    }
+
+    @keyframes slideIn {
+        from {
+            transform: translateX(100%);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+
+    @keyframes fadeOut {
+        from {
+            opacity: 1;
+        }
+        to {
+            opacity: 0;
+        }
+    }
+
+    .delete-btn {
+  background-color: #dc2626; /* Red background */
+  color: white; /* White text */
+  padding: 0.5rem 1rem; /* Padding for the button */
+  border: none; /* No border */
+  border-radius: var(--radius); /* Use the same border radius as other buttons */
+  cursor: pointer; /* Pointer cursor on hover */
+  transition: background-color 0.3s; /* Smooth transition for hover effect */
+}
+
+.delete-btn:hover {
+  background-color: #b91c1c; /* Darker red on hover */
+}
+
+    /* Update password field styles */
+    .password-field {
+      position: relative;
+      width: 100%;
+    }
+    .password-field input {
+      width: 100%;
+      padding-right: 40px; /* Make space for the icon */
+    }
+    .password-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--color-text-subtle);
+      padding: 5px;
+      z-index: 2;
+    }
+    .password-toggle:hover {
+      color: var(--color-text-main);
+    }
+    .password-toggle i {
+      font-size: 1.2rem;
+    }
+    /* Ensure the input doesn't overlap with the icon */
+    .password-field input[type="password"],
+    .password-field input[type="text"] {
+      padding-right: 40px;
+    }
+
+    /* Password Requirements and Error Message Styling */
+    .password-requirements {
+      display: none;
+      background-color: var(--color-lightest);
+      border: 1px solid var(--color-light);
+      border-radius: var(--radius);
+      padding: 1rem;
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      color: var(--color-text-main);
+      opacity: 0;
+      transition: opacity 0.3s ease-in-out;
+    }
+
+    .password-requirements.show {
+      display: block;
+      opacity: 1;
+    }
+
+    .password-requirements p {
+      margin: 0 0 0.75rem 0;
+      font-weight: 600;
+    }
+
+    .password-requirements ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .password-requirements li {
+      margin-bottom: 0.25rem;
+      color: var(--color-text-subtle);
+    }
+
+    .password-requirements li.valid {
+      color: #10B981; /* Green for valid */
+      font-weight: 500;
+    }
+
+    .error-message {
+      display: none;
+      color: #EF4444; /* Red for error */
+      font-size: 0.85rem;
+      margin-top: 0.5rem;
+    }
+
+    .form-group.error input {
+      border-color: #EF4444; /* Red border for error input */
+    }
+
+    .form-group.error .error-message {
+      display: block;
+    }
+
+    /* Media queries for responsiveness */
+    @media (max-width: 768px) {
+      .transaction-history {
+        padding: 1rem;
+      }
+
+      .transaction-filters {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .filter-group {
+        width: 100%;
+      }
+
+      .filter-group select,
+      .filter-group input {
+        width: 100%;
+      }
+
+      .clear-filters {
+        width: 100%;
+        text-align: center;
+      }
+
+      .transaction-table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .transaction-table th,
+      .transaction-table td {
+        padding: 0.75rem;
+        font-size: 0.9rem;
+      }
+
+      .transaction-type {
+        padding: 0.2rem 0.5rem;
+        font-size: 0.8rem;
+      }
+
+      .transaction-amount {
+        font-size: 0.9rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .transaction-history {
+        padding: 0.75rem;
+      }
+
+      .transaction-filters {
+        gap: 0.75rem;
+      }
+
+      .filter-group select,
+      .filter-group input {
+        padding: 0.5rem;
+        font-size: 0.9rem;
+      }
+
+      .clear-filters {
+        padding: 0.5rem;
+        font-size: 0.9rem;
+      }
+
+      .transaction-table th,
+      .transaction-table td {
+        padding: 0.5rem;
+        font-size: 0.85rem;
+      }
+
+      .transaction-type {
+        padding: 0.15rem 0.4rem;
+        font-size: 0.75rem;
+      }
+
+      .transaction-amount {
+        font-size: 0.85rem;
+      }
+    }
+
+    /* Account Settings Responsive Styles */
+    @media (max-width: 768px) {
+      #account-settings-section {
+        padding: 1rem;
+      }
+
+      .account-settings-content-wrapper {
+        flex-direction: column;
+        gap: 2rem;
+        padding: 1.5rem;
+      }
+
+      .profile-column {
+        flex: none;
+        width: 100%;
+      }
+
+      .form-column {
+        width: 100%;
+      }
+
+      .user-profile-settings {
+        flex-direction: column;
+        text-align: center;
+        gap: 1.5rem;
+      }
+
+      .user-profile-settings .avatar-container {
+        width: 120px;
+        height: 120px;
+      }
+
+      .user-info h3 {
+        font-size: 1.75rem;
+      }
+
+      .user-info p {
+        font-size: 1rem;
+      }
+
+      .settings-form .form-group {
+        margin-bottom: 1.25rem;
+      }
+
+      .input-with-button {
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .input-with-button input {
+        width: 100%;
+      }
+
+      .update-btn {
+        width: 100%;
+      }
+
+      .password-field {
+        width: 100%;
+      }
+
+      .password-field input {
+        width: 100%;
+      }
+
+      .settings-form .form-actions {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .submit-btn {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      #account-settings-section {
+        padding: 0.75rem;
+      }
+
+      .account-settings-content-wrapper {
+        padding: 1rem;
+        gap: 1.5rem;
+      }
+
+      .user-profile-settings .avatar-container {
+        width: 100px;
+        height: 100px;
+      }
+
+      .user-info h3 {
+        font-size: 1.5rem;
+      }
+
+      .user-info p {
+        font-size: 0.9rem;
+      }
+
+      .settings-form .form-group {
+        margin-bottom: 1rem;
+      }
+
+      .settings-form label {
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .input-with-button input,
+      .password-field input {
+        padding: 0.6rem;
+        font-size: 0.9rem;
+      }
+
+      .update-btn {
+        padding: 0.6rem;
+        font-size: 0.9rem;
+      }
+
+      .password-toggle {
+        right: 0.5rem;
+      }
+
+      .password-toggle i {
+        font-size: 1.1rem;
+      }
+    }
+
+    /* Transaction History Section */
+    #transaction-history-section {
+      display: none;
+      height: calc(100vh - 80px);
+      overflow-y: auto;
+      padding: 1.5rem;
+      background: var(--color-bg);
+    }
+
+    #transaction-history-section.active {
+      display: block;
+    }
+
+    .transaction-filters {
+      position: sticky;
+      top: 0;
+      background: var(--color-bg);
+      padding: 1rem 0;
+      z-index: 10;
+    }
+
+    .transaction-table {
+      margin-top: 1rem;
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    /* Account Settings Section */
+    #account-settings-section {
+      display: none;
+      height: calc(100vh - 80px);
+      overflow-y: auto;
+      padding: 1.5rem;
+      background: var(--color-bg);
+    }
+
+    #account-settings-section.active {
+      display: block;
+    }
+
+    .account-settings-content-wrapper {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2rem;
+      background: white;
+      border-radius: var(--radius);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    @media (max-width: 768px) {
+      #transaction-history-section,
+      #account-settings-section {
+        height: calc(100vh - 60px);
+        padding: 1rem;
+      }
+
+      .transaction-filters {
+        padding: 0.5rem 0;
+      }
+
+      .account-settings-content-wrapper {
+        padding: 1.5rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      #transaction-history-section,
+      #account-settings-section {
+        padding: 0.75rem;
+      }
+
+      .account-settings-content-wrapper {
+        padding: 1rem;
+      }
+    }
+
+    /* --- Responsive Account Settings Improvements --- */
+    @media (max-width: 900px) {
+      .account-settings-content-wrapper {
+        flex-direction: column !important;
+        align-items: center !important;
+        gap: 2rem !important;
+        padding: 1.5rem 0.5rem !important;
+        max-width: 98vw !important;
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+      .profile-column, .form-column {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .user-profile-settings {
+        align-items: center !important;
+        text-align: center !important;
+        margin-bottom: 1rem !important;
+        padding: 0.5rem !important;
+      }
+      .user-profile-settings .avatar-container {
+        width: 100px !important;
+        height: 100px !important;
+      }
+      .user-info h3 {
+        font-size: 1.3rem !important;
+      }
+      .user-info p {
+        font-size: 0.95rem !important;
+      }
+      .settings-form .form-group {
+        margin-bottom: 1rem !important;
+      }
+      .input-with-button {
+        flex-direction: column !important;
+        gap: 0.5rem !important;
+      }
+      .input-with-button input,
+      .password-field input {
+        width: 100% !important;
+        min-width: 0 !important;
+        font-size: 1rem !important;
+        box-sizing: border-box !important;
+      }
+      .update-btn, .submit-btn {
+        width: 100% !important;
+        font-size: 1rem !important;
+        padding: 0.7rem 0 !important;
+      }
+      .password-toggle {
+        right: 0.5rem !important;
+        padding: 0.25rem !important;
+      }
+    }
+    @media (max-width: 600px) {
+      .account-settings-content-wrapper {
+        padding: 0.5rem !important;
+        gap: 1rem !important;
+        border-radius: 10px !important;
+      }
+      .user-profile-settings .avatar-container {
+        width: 70px !important;
+        height: 70px !important;
+      }
+      .user-info h3 {
+        font-size: 1.1rem !important;
+      }
+      .user-info p {
+        font-size: 0.85rem !important;
+      }
+      .settings-form label {
+        font-size: 0.95rem !important;
+      }
+      .input-with-button input,
+      .password-field input {
+        font-size: 0.95rem !important;
+        padding: 0.5rem !important;
+      }
+      .update-btn, .submit-btn {
+        font-size: 0.95rem !important;
+        padding: 0.6rem 0 !important;
+      }
+    }
+    @media (max-width: 400px) {
+      .account-settings-content-wrapper {
+        padding: 0.2rem !important;
+        gap: 0.5rem !important;
+      }
+      .user-profile-settings .avatar-container {
+        width: 50px !important;
+        height: 50px !important;
+      }
+      .user-info h3 {
+        font-size: 0.95rem !important;
+      }
+      .user-info p {
+        font-size: 0.7rem !important;
+      }
+      .settings-form label {
+        font-size: 0.8rem !important;
+      }
+    }
+    /* Prevent horizontal overflow */
+    .account-settings-content-wrapper, #account-settings-section {
+      overflow-x: auto !important;
+      box-sizing: border-box !important;
+    }
+  </style>
+  <!-- Add Font Awesome for the eye icon -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+  <aside class="sidebar" role="navigation" aria-label="Primary Sidebar Navigation">
+    <h1>Finance Tracker</h1>
+    <div class="user-profile">
+      <div class="avatar-container">
+        <img src="assets/avatar.png" alt="User Avatar">
+      </div>
+      <span class="username">Hello, User</span>
+    </div>
+    <nav>
+      <button class="active" data-page="dashboard" aria-current="page">Dashboard</button>
+      <button data-page="add-transaction">Add Transaction</button>
+      <button data-page="transaction-history">Transaction History</button>
+      <button data-page="export-csv">Export Transactions</button>
+      <button data-page="account-settings">Account Settings</button>
+      <button data-page="logout">Logout</button>
+    </nav>
+  </aside>
+  <main class="main-content" tabindex="0">
+    <h2 class="page-title">Dashboard</h2>
+    
+    <!-- Main content sections -->
+    <section id="dashboard-section">
+      <section class="metrics-grid" aria-label="Financial Metrics Summary">
+        <article class="metric-card" aria-label="Available Income">
+          <div class="metric-title">Available Income</div>
+          <div class="metric-value" id="metric-income">₱0.00</div>
+          <div class="metric-subtitle" id="income-breakdown" style="font-size: 0.8rem; color: rgba(255, 255, 255, 0.8);"></div>
+        </article>
+        <article class="metric-card" aria-label="Monthly Income">
+          <div class="metric-title">Monthly Income for <span id="current-month">January</span></div>
+          <div class="metric-value" id="metric-monthly-income">₱0.00</div>
+        </article>
+        <article class="metric-card" aria-label="Daily Expense">
+          <div class="metric-title">Daily Expense</div>
+          <div class="metric-value" id="metric-daily-expense">₱0.00</div>
+        </article>
+        <article class="metric-card" aria-label="Monthly Expense">
+          <div class="metric-title">Monthly Expense for <span id="expense-month">January</span></div>
+          <div class="metric-value" id="metric-monthly-expense">₱0.00</div>
+        </article>
+        <article class="metric-card" aria-label="Yearly Income">
+          <div class="metric-title">Yearly Income <span id="current-year">2024</span></div>
+          <div class="metric-value" id="metric-yearly-income">₱0.00</div>
+        </article>
+        <article class="metric-card" aria-label="Yearly Expense">
+          <div class="metric-title">Yearly Expense <span id="expense-year">2024</span></div>
+          <div class="metric-value" id="metric-yearly-expense">₱0.00</div>
+        </article>
+      </section>
+
+      <!-- Graph Section -->
+      <section class="graph-section" aria-label="Income and Expense Graph">
+        <div class="graph-header">
+          <h2>Income & Expense Overview</h2>
+          <div class="toggle-group" role="radiogroup" aria-label="Select graph timeframe">
+            <button aria-checked="true" role="radio" class="active" data-range="weekly">Weekly</button>
+            <button aria-checked="false" role="radio" data-range="monthly">Monthly</button>
+            <button aria-checked="false" role="radio" data-range="yearly">Yearly</button>
+          </div>
+        </div>
+        <canvas id="barChart" aria-describedby="chartDescription"></canvas>
+      </section>
+    </section>
+
+    <!-- Transaction History Section -->
+    <section id="transaction-history-section" class="transaction-history">
+      
+      <div class="transaction-filters">
+        <div class="filter-group">
+          <label for="type-filter">Type:</label>
+          <select id="type-filter">
+            <option value="">All</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+        </div>
+        
+        <div class="filter-group">
+          <label for="category-filter">Category:</label>
+          <select id="category-filter">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+        
+        <div class="filter-group">
+          <label for="date-from">From:</label>
+          <input type="date" id="date-from">
+        </div>
+        
+        <div class="filter-group">
+          <label for="date-to">To:</label>
+          <input type="date" id="date-to">
+        </div>
+        
+        <button class="clear-filters" onclick="clearFilters()">Clear Filters</button>
+      </div>
+
+      <table class="transaction-table">
+        <thead>
+          <tr>
+            <th>Date & Time</th>
+            <th>Type</th>
+            <th>Category</th>
+            <th>Description</th>
+            <th>Amount</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="transaction-list">
+          <!-- Transactions will be inserted here -->
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Transaction Modal -->
+    <div id="transaction-modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Add New Transaction</h3>
+          <button class="close-modal" onclick="closeTransactionModal()">&times;</button>
+        </div>
+        <div class="form-container">
+          <form id="transaction-form" class="transaction-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="transaction-type">Transaction Type</label>
+                <select id="transaction-type" name="type" required>
+                  <option value="">Select Type</option>
+                  <option value="income">Income</option>
+                  <option value="expense">Expense</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="transaction-amount">Amount (₱)</label>
+                <input type="number" 
+                       id="transaction-amount" 
+                       name="amount" 
+                       step="0.01" 
+                       min="0" 
+                       required 
+                       placeholder="0.00"
+                       oninput="validateAmount(this)">
+                <span class="error-message" id="amount-error"></span>
+                <span class="info-message" id="remaining-income"></span>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="transaction-category" id="category-label">Category</label>
+                <select id="transaction-category" name="category" required>
+                  <option value="">Select Category</option>
+                  <!-- Income Categories -->
+                  <optgroup label="Income Sources" id="income-categories" style="display: none;">
+                    <option value="salary">Regular Salary</option>
+                    <option value="bonus">Bonus/13th Month</option>
+                    <option value="business">Business Income</option>
+                    <option value="investments">Investment Returns</option>
+                    <option value="freelance">Freelance/Contract Work</option>
+                    <option value="rental">Rental Income</option>
+                    <option value="commission">Commission</option>
+                    <option value="other-income">Other Income</option>
+                  </optgroup>
+                  <!-- Expense Categories -->
+                  <optgroup label="Expense Categories" id="expense-categories" style="display: none;">
+                    <option value="food">Food & Groceries</option>
+                    <option value="transportation">Transportation</option>
+                    <option value="utilities">Utilities</option>
+                    <option value="rent">Rent/Housing</option>
+                    <option value="healthcare">Healthcare</option>
+                    <option value="education">Education</option>
+                    <option value="shopping">Shopping</option>
+                    <option value="entertainment">Entertainment</option>
+                    <option value="debt">Debt Payment</option>
+                    <option value="savings">Savings</option>
+                    <option value="insurance">Insurance</option>
+                    <option value="other-expense">Other Expenses</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="transaction-date">Date & Time</label>
+                <input type="datetime-local" 
+                       id="transaction-date" 
+                       name="date" 
+                       required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="transaction-description">Description</label>
+              <textarea id="transaction-description" 
+                        name="description" 
+                        rows="3" 
+                        placeholder="Enter transaction details"></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="submit-btn">Add Transaction</button>
+              <button type="button" class="cancel-btn" onclick="resetForm()">Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="export-modal" class="export-modal">
+      <div class="export-modal-content">
+        <div class="export-modal-header">
+          <h3>Export Transactions</h3>
+          <button class="close-modal" onclick="closeExportModal()">&times;</button>
+        </div>
+        <div class="export-form-container">
+          <form id="export-form">
+            <div class="export-options">
+              <div class="form-group">
+                <label for="export-type">Transaction Type</label>
+                <select id="export-type" name="type">
+                  <option value="">All Types</option>
+                  <option value="income">Income Only</option>
+                  <option value="expense">Expenses Only</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="export-category">Category</label>
+                <select id="export-category" name="category">
+                  <option value="">All Categories</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="export-date-from">From Date</label>
+                <input type="date" id="export-date-from" name="dateFrom">
+              </div>
+
+              <div class="form-group">
+                <label for="export-date-to">To Date</label>
+                <input type="date" id="export-date-to" name="dateTo">
+              </div>
+            </div>
+
+            <div class="export-actions">
+              <button type="button" class="cancel-btn" onclick="closeExportModal()">Cancel</button>
+              <button type="submit" class="submit-btn">Export CSV</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Account Settings Section -->
+    <section id="account-settings-section" class="transaction-history">
+      <div class="account-settings-content-wrapper">
+        <div class="profile-column">
+          <div class="user-profile-settings">
+            <div class="avatar-container">
+              <img src="assets/avatar.png" alt="User Avatar">
+            </div>
+            <div class="user-info">
+              <h3 id="settings-username">Username</h3>
+              <p id="settings-email">email@example.com</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-column">
+          <form id="account-settings-form" class="settings-form">
+            <div class="form-group">
+              <label for="username">Username</label>
+              <div class="input-with-button">
+                <input type="text" id="username" name="username" required>
+                <button type="button" class="update-btn" onclick="updateUsername()">Update Username</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="current-password">Current Password</label>
+              <div class="password-field">
+                <input type="password" id="current-password" name="currentPassword">
+                <button type="button" class="password-toggle" onclick="togglePassword('current-password')">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="new-password">New Password</label>
+              <div class="password-field">
+                <input type="password" id="new-password" name="newPassword">
+                <button type="button" class="password-toggle" onclick="togglePassword('new-password')">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <div class="error-message">Password doesn't meet requirements</div>
+              <div class="password-requirements">
+                <p>Password must contain:</p>
+                <ul>
+                  <li id="new-password-length-check">At least 8 characters</li>
+                  <li id="new-password-uppercase-check">One uppercase letter</li>
+                  <li id="new-password-lowercase-check">One lowercase letter</li>
+                  <li id="new-password-number-check">One number</li>
+                  <li id="new-password-special-check">One special character</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="confirm-password">Confirm New Password</label>
+              <div class="password-field">
+                <input type="password" id="confirm-password" name="confirmPassword">
+                <button type="button" class="password-toggle" onclick="togglePassword('confirm-password')">
+                  <i class="fas fa-eye"></i>
+                </button>
+              </div>
+              <div class="error-message" id="confirm-password-error">Passwords do not match</div>
+            </div>
+
+            <div class="form-actions">
+              <button type="button" class="submit-btn" onclick="changePassword()">Change Password</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- Logout Confirmation Modal -->
+    <div id="logout-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Confirm Logout</h3>
+                <button class="close-modal" id="closeLogoutModal">&times;</button>
+            </div>
+            <div class="form-container">
+                <p>Are you sure you want to logout?</p>
+                <div class="form-actions">
+                    <button type="button" class="submit-btn" id="confirmLogoutBtn">Yes</button>
+                    <button type="button" class="cancel-btn" id="cancelLogoutBtn">No</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Confirmation Modal -->
+    <div id="confirmation-modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3>Confirm Deletion</h3>
+          <button class="close-modal" onclick="closeConfirmationModal()">&times;</button>
+        </div>
+        <div class="form-container">
+          <p>Are you sure you want to delete this transaction?</p>
+          <div class="form-actions">
+            <button type="button" class="submit-btn" id="confirm-delete-btn">Yes</button>
+            <button type="button" class="cancel-btn" onclick="closeConfirmationModal()">No</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <style>
+      .user-profile-settings {
+        display: flex;
+        align-items: center;
+        gap: 2rem;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: var(--color-lightest);
+        border-radius: var(--radius);
+      }
+
+      .user-profile-settings .avatar-container {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 3px solid var(--color-primary);
+      }
+
+      .user-profile-settings .avatar-container img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .user-info h3 {
+        margin: 0;
+        font-size: 1.5rem;
+        color: var(--color-darkest);
+      }
+
+      .user-info p {
+        margin: 0.5rem 0 0;
+        color: var(--color-medium);
+      }
+
+      .input-with-button {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+      }
+
+      .input-with-button input {
+        flex: 1;
+      }
+
+      .update-btn {
+        padding: 0.75rem 1.5rem;
+        background: var(--color-dark);
+        color: white;
+        border-radius: var(--radius);
+        font-size: 0.875rem;
+        white-space: nowrap;
+      }
+
+      .update-btn:hover {
+        background: var(--color-darkest);
+      }
+
+      .password-field {
+        position: relative;
+      }
+
+      .password-field input {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        padding-right: 3rem;
+        border: 2px solid var(--color-light);
+        border-radius: var(--radius);
+        font-size: 1rem;
+        transition: border-color 0.3s ease;
+      }
+
+      .password-field input:focus {
+        border-color: var(--color-primary);
+        outline: none;
+      }
+
+      .password-toggle {
+        position: absolute;
+        right: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: var(--color-medium);
+        cursor: pointer;
+        padding: 0.25rem;
+      }
+
+      .password-toggle:hover {
+        color: var(--color-darkest);
+      }
+
+      #account-settings-section .form-container {
+        max-width: 600px;
+        margin: 0 auto;
+      }
+
+      #account-settings-section .form-group {
+        margin-bottom: 1.5rem;
+      }
+
+      #account-settings-section .form-actions {
+        margin-top: 2rem;
+      }
+
+      .submit-btn {
+        width: 100%;
+        padding: 1rem;
+        background: var(--color-dark);
+        color: white;
+        border-radius: var(--radius);
+        font-size: 1rem;
+        font-weight: 600;
+      }
+
+      .submit-btn:hover {
+        background: var(--color-darkest);
+      }
+    </style>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs/dist/exceljs.min.js"></script>
+  <script type="module">
+    // Import Firebase services
+    import { auth, db, rtdb } from './firebase-config.js';
+    import { doc, getDoc, collection, query, where, getDocs, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { ref, onValue, set, push, get, update, remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+    import { signOut, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import * as XLSX from "https://cdn.sheetjs.com/xlsx-0.20.0/package/xlsx.mjs";
+    
+    
+    // Initialize metrics variables in global scope
+    let totalIncome = 0;
+    let totalExpenses = 0;
+    let availableIncome = 0;
+
+    let currentUserTransactions = [];
+
+    // Define transactionToDelete in global scope
+    window.transactionToDelete = null;
+
+    // Make validateAmount globally available
+    window.validateAmount = function(input) {
+      const amount = parseFloat(input.value);
+      const transactionType = document.getElementById('transaction-type').value;
+      const errorElement = document.getElementById('amount-error');
+      const remainingElement = document.getElementById('remaining-income');
+      const formGroup = input.closest('.form-group');
+      
+      // Reset classes
+      formGroup.classList.remove('error', 'warning', 'success');
+      errorElement.style.display = 'none';
+      remainingElement.style.display = 'none';
+      
+      if (isNaN(amount) || amount < 0) {
+        errorElement.textContent = 'Please enter a valid positive amount';
+        errorElement.style.display = 'block';
+        formGroup.classList.add('error');
+        input.setCustomValidity('Invalid amount');
+        return false;
+      }
+
+      if (transactionType === 'expense') {
+        const remaining = totalIncome - amount;
+        remainingElement.textContent = `Remaining balance after this expense: ₱${remaining.toLocaleString('en-PH', {minimumFractionDigits: 2})}`;
+        remainingElement.style.display = 'block';
+
+        if (amount > totalIncome) {
+          errorElement.textContent = `Expense cannot exceed available balance (₱${totalIncome.toLocaleString('en-PH', {minimumFractionDigits: 2})})`;
+          errorElement.style.display = 'block';
+          formGroup.classList.add('error');
+          input.setCustomValidity('Expense too high');
+          return false;
+        } else if (amount > totalIncome * 0.8) {
+          // Warning if expense is more than 80% of available income
+          formGroup.classList.add('warning');
+        } else {
+          formGroup.classList.add('success');
+        }
+      } else if (transactionType === 'income') {
+        formGroup.classList.add('success');
+      }
+
+      input.setCustomValidity('');
+      return true;
+    };
+
+    // Function to format currency
+    function formatCurrency(amount) {
+      return '₱' + Number(amount || 0).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    // Function to calculate metrics from transactions
+    function calculateMetrics(transactions) {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth();
+      const today = now.getDate();
+
+      const metrics = {
+        totalIncome: 0,        // Never resets (all-time total)
+        totalExpense: 0,       // Never resets (all-time total)
+        monthlyIncome: 0,      // Resets monthly
+        dailyExpense: 0,       // Resets daily
+        monthlyExpense: 0,     // Resets monthly
+        yearlyIncome: 0,       // Resets yearly
+        yearlyExpense: 0,      // Resets yearly
+        availableIncome: 0     // Never resets (running balance)
+      };
+
+      transactions.forEach(transaction => {
+        const transDate = new Date(transaction.date);
+        const amount = Number(transaction.amount);
+
+        // Calculate all-time totals (never reset)
+        if (transaction.type === 'income') {
+          metrics.totalIncome += amount;
+        } else if (transaction.type === 'expense') {
+          metrics.totalExpense += amount;
+        }
+
+        // Calculate time-based metrics
+        const isSameYear = transDate.getFullYear() === currentYear;
+        const isSameMonth = isSameYear && transDate.getMonth() === currentMonth;
+        const isToday = isSameMonth && transDate.getDate() === today;
+
+        if (transaction.type === 'income') {
+          // Yearly income (resets each year)
+          if (isSameYear) {
+            metrics.yearlyIncome += amount;
+            
+            // Monthly income (resets each month)
+            if (isSameMonth) {
+              metrics.monthlyIncome += amount;
+            }
+          }
+        } else if (transaction.type === 'expense') {
+          // Yearly expense (resets each year)
+          if (isSameYear) {
+            metrics.yearlyExpense += amount;
+            
+            // Monthly expense (resets each month)
+            if (isSameMonth) {
+              metrics.monthlyExpense += amount;
+              
+              // Daily expense (resets each day)
+              if (isToday) {
+                metrics.dailyExpense += amount;
+              }
+            }
+          }
+        }
+      });
+
+      // Calculate available income (running balance)
+      metrics.availableIncome = metrics.totalIncome - metrics.totalExpense;
+
+      // Update total income for validation
+      totalIncome = metrics.availableIncome;
+      return metrics;
+    }
+
+    // Function to update metrics display with time period labels
+    function updateMetricsDisplay(metrics) {
+      // Update available income with breakdown (never resets)
+      const incomeElement = document.getElementById('metric-income');
+      const incomeBreakdown = document.getElementById('income-breakdown');
+      
+      incomeElement.textContent = formatCurrency(metrics.availableIncome);
+      incomeBreakdown.innerHTML = `
+        All-time Income: ${formatCurrency(metrics.totalIncome)}<br>
+        All-time Expenses: -${formatCurrency(metrics.totalExpense)}
+      `;
+
+      // Update time-based metrics
+      const now = new Date();
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                        'July', 'August', 'September', 'October', 'November', 'December'];
+      
+      // Monthly Income (resets monthly)
+      document.getElementById('current-month').textContent = monthNames[now.getMonth()];
+      document.getElementById('metric-monthly-income').textContent = formatCurrency(metrics.monthlyIncome);
+      
+      // Daily Expense (resets daily)
+      document.getElementById('metric-daily-expense').textContent = formatCurrency(metrics.dailyExpense);
+      
+      // Monthly Expense (resets monthly)
+      document.getElementById('expense-month').textContent = monthNames[now.getMonth()];
+      document.getElementById('metric-monthly-expense').textContent = formatCurrency(metrics.monthlyExpense);
+      
+      // Yearly metrics (reset yearly)
+      document.getElementById('current-year').textContent = now.getFullYear();
+      document.getElementById('expense-year').textContent = now.getFullYear();
+      document.getElementById('metric-yearly-income').textContent = formatCurrency(metrics.yearlyIncome);
+      document.getElementById('metric-yearly-expense').textContent = formatCurrency(metrics.yearlyExpense);
+
+      // Update card color based on available income
+      const incomeCard = document.querySelector('.metric-card[aria-label="Available Income"]');
+      if (metrics.availableIncome <= 0) {
+        incomeCard.style.background = 'linear-gradient(135deg, #dc2626, #991b1b)';
+      } else if (metrics.availableIncome <= metrics.totalIncome * 0.2) {
+        incomeCard.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+      } else {
+        incomeCard.style.background = 'var(--gradient-income)';
+      }
+    }
+
+    // Set up real-time database listener
+    function setupRealtimeListener(userId) {
+      console.log('Setting up real-time listener for user:', userId);
+      const transactionsRef = ref(rtdb, `users/${userId}/transactions`);
+      
+      onValue(transactionsRef, (snapshot) => {
+        console.log('Received transaction update from database');
+        const transactions = [];
+        snapshot.forEach((childSnapshot) => {
+          transactions.push({
+            id: childSnapshot.key,
+            ...childSnapshot.val()
+          });
+        });
+        
+        console.log('Current transactions:', transactions);
+        
+        // Sort transactions by date
+        transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+        
+        // Update current transactions
+        currentUserTransactions = transactions;
+        
+        // Calculate and update metrics
+        const metrics = calculateMetrics(transactions);
+        updateMetricsDisplay(metrics);
+        
+        // Update chart
+        updateChartData(transactions);
+
+        // Update category filter options
+        updateCategoryFilter();
+
+        // Update transaction list if on history page
+        if (document.getElementById('transaction-history-section').classList.contains('active')) {
+          updateTransactionList();
+        }
+      }, (error) => {
+        console.error('Error in real-time listener:', error);
+      });
+    }
+
+    // Check if user is authenticated and set up real-time updates
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        window.location.href = 'index.html';
+      } else {
+        try {
+          // Get user data from Firestore
+          const userDoc = await getDoc(doc(db, "users", user.uid));
+          if (userDoc.exists()) {
+            const userData = userDoc.data();
+            const usernameElement = document.querySelector('.username');
+            usernameElement.textContent = `Hello, ${userData.username}`;
+          }
+
+          // Set up real-time listener for transactions
+          setupRealtimeListener(user.uid);
+
+          // Update date displays
+          updateDateDisplays();
+        } catch (error) {
+          console.error("Error fetching data:", error);
+        }
+      }
+    });
+
+    // Function to show transaction modal
+    function showTransactionModal() {
+      const modal = document.getElementById('transaction-modal');
+      modal.classList.add('active');
+      
+      // Set current date and time
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      
+      const currentDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+      document.getElementById('transaction-date').value = currentDateTime;
+      document.getElementById('transaction-date').max = currentDateTime;
+      
+      resetForm();
+    }
+
+    // Function to close transaction modal
+    function closeTransactionModal() {
+      const modal = document.getElementById('transaction-modal');
+      modal.classList.remove('active');
+      resetForm();
+    }
+
+    // Function to reset form
+    function resetForm() {
+      document.getElementById('transaction-form').reset();
+      
+      // Reset date and time to current
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const day = String(now.getDate()).padStart(2, '0');
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      
+      const currentDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+      document.getElementById('transaction-date').value = currentDateTime;
+      
+      // Reset other form elements
+      document.getElementById('amount-error').style.display = 'none';
+      document.getElementById('remaining-income').style.display = 'none';
+      document.getElementById('category-label').textContent = 'Category';
+      
+      // Reset form validation states
+      const formGroups = document.querySelectorAll('.form-group');
+      formGroups.forEach(group => {
+        group.classList.remove('error', 'warning', 'success');
+      });
+
+      // Reset categories
+      updateTransactionCategories();
+    }
+
+    // Add event listener to update time every minute
+    setInterval(() => {
+      if (document.getElementById('transaction-modal').classList.contains('active')) {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        
+        const currentDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+        document.getElementById('transaction-date').value = currentDateTime;
+      }
+    }, 60000); // Update every minute
+
+    // Handle form submission with new database structure
+    document.getElementById('transaction-form').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      
+      const amountInput = document.getElementById('transaction-amount');
+      if (!validateAmount(amountInput)) {
+        return; // Stop form submission if validation fails
+      }
+
+      try {
+        const user = auth.currentUser;
+        if (!user) throw new Error('User not authenticated');
+
+        console.log('Adding transaction for user:', user.uid);
+
+        // Get current date and time
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const day = String(now.getDate()).padStart(2, '0');
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const currentDateTime = `${year}-${month}-${day}T${hours}:${minutes}`;
+
+        const formData = {
+          type: this.type.value,
+          amount: parseFloat(this.amount.value),
+          category: this.category.value,
+          date: currentDateTime,
+          description: this.description.value.trim(),
+          userId: user.uid,
+          createdAt: now.toISOString()
+        };
+
+        console.log('Transaction data to be saved:', formData);
+
+        // Validate expense amount against total income
+        if (formData.type === 'expense' && formData.amount > totalIncome) {
+          throw new Error(`Expense cannot exceed total income (₱${totalIncome.toLocaleString('en-PH', {minimumFractionDigits: 2})})`);
+        }
+
+        // Add to Realtime Database using new path structure
+        const transactionsRef = ref(rtdb, `users/${user.uid}/transactions`);
+        const newTransactionRef = await push(transactionsRef, formData);
+        
+        console.log('Transaction saved with ID:', newTransactionRef.key);
+
+        // Close modal and reset form
+        closeTransactionModal();
+        resetForm();
+        
+        // Show success message
+        showCustomAlert('Transaction added successfully!');
+      } catch (error) {
+        console.error('Error adding transaction:', error);
+        showCustomAlert(error.message || 'Error adding transaction. Please try again.', 'error');
+      }
+    });
+
+    // Function to handle navigation
+    function handleNavigation(page) {
+      switch(page) {
+        case 'add-transaction':
+          showTransactionModal();
+          break;
+        case 'transaction-history':
+          showTransactionHistory();
+          break;
+        case 'export-csv':
+          showExportModal();
+          break;
+        case 'account-settings':
+          showAccountSettings();
+          break;
+        case 'logout':
+          showLogoutModal();
+          break;
+        case 'dashboard':
+          showDashboard();
+          break;
+      }
+    }
+
+    // Function to show export modal
+    function showExportModal() {
+    const modal = document.getElementById('export-modal');
+    modal.classList.add('active');
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('export-date-from').max = today;
+    document.getElementById('export-date-to').max = today;
+
+    updateExportCategoryFilter();
+  }
+
+  // Function to close export modal
+  function closeExportModal() {
+    const modal = document.getElementById('export-modal');
+    modal.classList.remove('active');
+
+    document.getElementById('export-form').reset();
+    updateExportCategoryFilter();
+  }
+
+  // Function to update export category filter
+  function updateExportCategoryFilter() {
+    const categorySelect = document.getElementById('export-category');
+    const typeSelect = document.getElementById('export-type');
+    const categories = new Set();
+
+    const incomeCategories = [
+      "salary", "bonus", "business", "investments", "freelance",
+      "rental", "commission", "other-income"
+    ];
+    const expenseCategories = [
+      "food", "transportation", "utilities", "rent", "healthcare",
+      "education", "shopping", "entertainment", "debt", "savings",
+      "insurance", "other-expense"
+    ];
+
+    if (typeSelect.value === 'income') {
+      incomeCategories.forEach(cat => categories.add(cat));
+    } else if (typeSelect.value === 'expense') {
+      expenseCategories.forEach(cat => categories.add(cat));
+    } else {
+      incomeCategories.forEach(cat => categories.add(cat));
+      expenseCategories.forEach(cat => categories.add(cat));
+    }
+
+    categorySelect.innerHTML = '<option value="">All Categories</option>';
+    [...categories].sort().forEach(category => {
+      const formattedCategory = category
+        .split('-')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+      categorySelect.innerHTML += `<option value="${category}">${formattedCategory}</option>`;
+    });
+  }
+
+  // Handle export form submission
+  document.getElementById('export-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const type = document.getElementById('export-type').value;
+    const category = document.getElementById('export-category').value;
+    const dateFrom = document.getElementById('export-date-from').value;
+    const dateTo = document.getElementById('export-date-to').value;
+
+    // Validation
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      alert("Start date cannot be after end date.");
+      return;
+    }
+
+    // Filter transactions
+    let filteredTransactions = [...currentUserTransactions];
+
+    if (type) {
+      filteredTransactions = filteredTransactions.filter(t => t.type === type);
+    }
+    if (category) {
+      filteredTransactions = filteredTransactions.filter(t => t.category === category);
+    }
+    if (dateFrom) {
+      // Set time to start of day (00:00:00)
+      const fromDate = new Date(dateFrom);
+      fromDate.setHours(0, 0, 0, 0);
+      filteredTransactions = filteredTransactions.filter(t => new Date(t.date) >= fromDate);
+    }
+    if (dateTo) {
+      // Set time to end of day (23:59:59)
+      const toDate = new Date(dateTo);
+      toDate.setHours(23, 59, 59, 999);
+      filteredTransactions = filteredTransactions.filter(t => new Date(t.date) <= toDate);
+    }
+
+    filteredTransactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+    // Check if empty
+    if (filteredTransactions.length === 0) {
+      showCustomAlert('No transactions match your filter criteria. Please try adjusting your filters.', 'warning');
+      return;
+    }
+
+    // Create Excel workbook using ExcelJS
+    const workbook = new ExcelJS.Workbook();
+    const worksheet = workbook.addWorksheet("Transactions");
+
+    // Add header row
+    worksheet.columns = [
+      { header: "Date", key: "date", width: 22 },
+      { header: "Type", key: "type", width: 12 },
+      { header: "Category", key: "category", width: 20 },
+      { header: "Description", key: "description", width: 40 },
+      { header: "Amount", key: "amount", width: 15 }
+    ];
+
+    // Style header
+    worksheet.getRow(1).eachCell(cell => {
+      cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF052659' } };
+      cell.alignment = { horizontal: "center", vertical: "middle" };
+    });
+
+    // Add transaction rows
+    filteredTransactions.forEach(t => {
+      const formattedCategory = t.category
+        .split('-')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+
+      worksheet.addRow({
+        date: new Date(t.date).toLocaleString('en-PH'),
+        type: t.type.charAt(0).toUpperCase() + t.type.slice(1),
+        category: formattedCategory,
+        description: t.description || '',
+        amount: t.amount
+      });
+    });
+
+    // Format amount column
+    worksheet.getColumn('amount').numFmt = '₱#,##0.00';
+    worksheet.getColumn('amount').alignment = { horizontal: 'right' };
+
+    // Export to file
+    const buffer = await workbook.xlsx.writeBuffer();
+    const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `Finance Tracker Export - ${timestamp}.xlsx`;
+    link.click();
+
+    // Close modal
+    closeExportModal();
+  });
+
+  // Trigger category filter on type change
+  document.getElementById('export-type').addEventListener('change', updateExportCategoryFilter);
+
+
+    // Function to show logout confirmation modal
+    function showLogoutModal() {
+      const modal = document.getElementById('logout-modal');
+      modal.classList.add('active');
+    }
+    
+    // Function to close logout confirmation modal
+    function closeLogoutModal() {
+      const modal = document.getElementById('logout-modal');
+      modal.classList.remove('active');
+    }
+
+    // Function to confirm logout
+    async function confirmLogout() {
+      try {
+        await signOut(auth);
+        window.location.href = 'index.html';
+      } catch (error) {
+        console.error('Error signing out:', error);
+        showCustomAlert('Error signing out. Please try again.', 'error');
+      }
+    }
+
+    // Function to update chart data
+    function updateChartData(transactions) {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth();
+
+      // Update weekly data
+      const weeklyData = {
+        income: Array(7).fill(0),
+        expense: Array(7).fill(0)
+      };
+
+      // Update monthly data
+      const monthlyData = {
+        income: Array(4).fill(0),
+        expense: Array(4).fill(0)
+      };
+
+      // Update yearly data
+      const yearlyData = {
+        income: Array(12).fill(0),
+        expense: Array(12).fill(0)
+      };
+
+      transactions.forEach(transaction => {
+        const transDate = new Date(transaction.date);
+        const amount = Number(transaction.amount);
+
+        if (transDate.getFullYear() === currentYear) {
+          // Update yearly data
+          if (transaction.type === 'income') {
+            yearlyData.income[transDate.getMonth()] += amount;
+          } else {
+            yearlyData.expense[transDate.getMonth()] += amount;
+          }
+
+          // Update monthly data if current month
+          if (transDate.getMonth() === currentMonth) {
+            const weekInMonth = Math.floor(transDate.getDate() / 7);
+            if (transaction.type === 'income') {
+              monthlyData.income[weekInMonth] += amount;
+            } else {
+              monthlyData.expense[weekInMonth] += amount;
+            }
+
+            // Update weekly data if current week
+            const startOfWeek = new Date(now);
+            startOfWeek.setDate(now.getDate() - now.getDay()); // Set to the previous Sunday
+            startOfWeek.setHours(0, 0, 0, 0); // Set to start of day
+            
+            const endOfWeek = new Date(startOfWeek);
+            endOfWeek.setDate(startOfWeek.getDate() + 6);
+            endOfWeek.setHours(23, 59, 59, 999); // Set to end of day
+            
+            if (transDate >= startOfWeek && transDate <= endOfWeek) {
+              // Get day of week (0-6, where 0 is Sunday)
+              const dayOfWeek = transDate.getDay();
+              // Adjust index to start from Monday (0 for Mon, ..., 6 for Sun)
+              const chartIndex = (dayOfWeek === 0) ? 6 : dayOfWeek - 1;
+              
+              if (transaction.type === 'income') {
+                weeklyData.income[chartIndex] += amount;
+              } else {
+                weeklyData.expense[chartIndex] += amount;
+              }
+            }
+          }
+        }
+      });
+
+      // Update the datasets
+      dataSets.weekly.income = weeklyData.income;
+      dataSets.weekly.expense = weeklyData.expense;
+      dataSets.monthly.income = monthlyData.income;
+      dataSets.monthly.expense = monthlyData.expense;
+      dataSets.yearly.income = yearlyData.income;
+      dataSets.yearly.expense = yearlyData.expense;
+
+      // Update the chart
+      barChart.data.datasets[0].data = dataSets[currentRange].income;
+      barChart.data.datasets[1].data = dataSets[currentRange].expense;
+      barChart.update();
+    }
+
+    // Function to update date displays
+    function updateDateDisplays() {
+      const months = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      const now = new Date();
+      const currentMonth = months[now.getMonth()];
+      const currentYear = now.getFullYear();
+
+      // Update month displays
+      document.getElementById('current-month').textContent = currentMonth;
+      document.getElementById('expense-month').textContent = currentMonth;
+
+      // Update year displays
+      document.getElementById('current-year').textContent = currentYear;
+      document.getElementById('expense-year').textContent = currentYear;
+    }
+
+    // Update dates every day at midnight
+    function scheduleNextUpdate() {
+      const now = new Date();
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const timeUntilMidnight = tomorrow - now;
+      setTimeout(() => {
+        updateDateDisplays();
+        scheduleNextUpdate();
+      }, timeUntilMidnight);
+    }
+
+    // Initialize chart
+    const rangeButtons = document.querySelectorAll('.toggle-group button');
+    const ctx = document.getElementById('barChart').getContext('2d');
+
+    // Chart data structure
+    const dataSets = {
+      weekly: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        income: Array(7).fill(0),
+        expense: Array(7).fill(0),
+      },
+      monthly: {
+        labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+        income: Array(4).fill(0),
+        expense: Array(4).fill(0),
+      },
+      yearly: {
+        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+        income: Array(12).fill(0),
+        expense: Array(12).fill(0),
+      }
+    };
+
+    let currentRange = 'weekly';
+
+    // Initialize Chart.js
+    let barChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: dataSets[currentRange].labels,
+        datasets: [
+          {
+            label: 'Income',
+            data: dataSets[currentRange].income,
+            backgroundColor: '#5483B3',
+            borderRadius: 4,
+            maxBarThickness: 36,
+            barPercentage: 0.5,
+            categoryPercentage: 0.7,
+          },
+          {
+            label: 'Expense',
+            data: dataSets[currentRange].expense,
+            backgroundColor: '#052659',
+            borderRadius: 4,
+            maxBarThickness: 36,
+            barPercentage: 0.5,
+            categoryPercentage: 0.7,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: {
+          mode: 'index',
+          intersect: false,
+        },
+        scales: {
+          x: {
+            stacked: false,
+            grid: {
+              display: false
+            },
+            ticks: {
+              color: '#5483B3',
+              font: {
+                weight: '600'
+              }
+            }
+          },
+          y: {
+            beginAtZero: true,
+            ticks: {
+              color: '#5483B3',
+              font: {
+                weight: '600'
+              },
+              callback: function(value) {
+                return '₱' + value.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              }
+            },
+            grid: {
+              color: '#7DA0CA',
+              borderDash: [5, 5]
+            }
+          }
+        },
+        plugins: {
+          legend: {
+            labels: {
+              font: {
+                weight: '700',
+                size: 14
+              },
+              color: '#021024'
+            }
+          },
+          tooltip: {
+            backgroundColor: 'rgba(2, 16, 36, 0.85)',
+            titleFont: { weight: '700' },
+            callbacks: {
+              label: function(context) {
+                return context.dataset.label + ': ₱' + context.parsed.y.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              }
+            }
+          }
+        }
+      }
+    });
+
+    // Handle toggle range change
+    rangeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (btn.classList.contains('active')) return;
+        currentRange = btn.dataset.range;
+
+        // Update aria attributes for radio roles
+        rangeButtons.forEach(b => {
+          b.classList.remove('active');
+          b.setAttribute('aria-checked', 'false');
+        }); 
+        btn.classList.add('active');
+        btn.setAttribute('aria-checked', 'true');
+
+        // Update chart data
+        barChart.data.labels = dataSets[currentRange].labels;
+        barChart.data.datasets[0].data = dataSets[currentRange].income;
+        barChart.data.datasets[1].data = dataSets[currentRange].expense;
+        barChart.update();
+      });
+    });
+
+    // Start the update schedule for dates
+    scheduleNextUpdate();
+
+    // Update your existing DOMContentLoaded event listener
+    document.addEventListener('DOMContentLoaded', function() {
+      // Set max date to today
+      const today = new Date();
+      const dateInput = document.getElementById('transaction-date');
+      dateInput.max = today.toISOString().slice(0, 16);
+      dateInput.value = today.toISOString().slice(0, 16);
+
+      // Handle Add Transaction button click
+      document.querySelector('[data-page="add-transaction"]').addEventListener('click', function(e) {
+        e.preventDefault();
+        showTransactionModal();
+      });
+
+      // Close modal when clicking outside
+      document.getElementById('transaction-modal').addEventListener('click', function(e) {
+        if (e.target === this) {
+          closeTransactionModal();
+        }
+      });
+
+      // Handle close button click
+      document.querySelector('.close-modal').addEventListener('click', function() {
+        closeTransactionModal();
+      });
+
+      // Handle reset button click
+      document.querySelector('.cancel-btn').addEventListener('click', function() {
+        resetForm();
+      });
+
+      // Handle transaction type change
+      document.getElementById('transaction-type').addEventListener('change', function() {
+        const categoryLabel = document.getElementById('category-label');
+        
+        if (this.value === 'income') {
+          categoryLabel.textContent = 'Source of Income';
+        } else if (this.value === 'expense') {
+          categoryLabel.textContent = 'Expense Category';
+        } else {
+          categoryLabel.textContent = 'Category';
+        }
+
+        // Update categories based on type
+        updateTransactionCategories();
+      });
+
+      // Set up navigation event listeners
+      document.querySelectorAll('.sidebar button').forEach(button => {
+        button.addEventListener('click', function() {
+          const page = this.getAttribute('data-page');
+          handleNavigation(page);
+        });
+      });
+
+      // Close export modal when clicking outside
+      document.getElementById('export-modal').addEventListener('click', function(e) {
+        if (e.target === this) {
+          closeExportModal();
+        }
+      });
+
+      // Handle export modal close button
+      document.querySelector('#export-modal .close-modal').addEventListener('click', function() {
+        closeExportModal();
+      });
+
+      // Handle export modal cancel button
+      document.querySelector('#export-modal .cancel-btn').addEventListener('click', function() {
+        closeExportModal();
+      });
+
+      // Add event listeners for logout modal
+      document.getElementById('closeLogoutModal').addEventListener('click', closeLogoutModal);
+      document.getElementById('confirmLogoutBtn').addEventListener('click', confirmLogout);
+      document.getElementById('cancelLogoutBtn').addEventListener('click', closeLogoutModal);
+
+      // Close modal when clicking outside
+      document.getElementById('logout-modal').addEventListener('click', function(e) {
+          if (e.target === this) {
+              closeLogoutModal();
+          }
+      });
+    });
+
+    // Add these functions to your existing script
+    function showTransactionHistory() {
+      const dashboardSection = document.getElementById('dashboard-section');
+      const historySection = document.getElementById('transaction-history-section');
+      const settingsSection = document.getElementById('account-settings-section');
+      const pageTitle = document.querySelector('.page-title'); // Get the page title element
+      
+      dashboardSection.style.display = 'none';
+      settingsSection.classList.remove('active');
+      document.getElementById('transaction-modal').classList.remove('active');
+      historySection.classList.add('active');
+      
+      // Update navigation active state
+      document.querySelectorAll('.sidebar button').forEach(btn => {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-current', null);
+      });
+      const historyBtn = document.querySelector('[data-page="transaction-history"]');
+      historyBtn.classList.add('active');
+      historyBtn.setAttribute('aria-current', 'page');
+      
+      // Update page title
+      pageTitle.textContent = 'Transaction History';
+
+      // Load transactions
+      updateTransactionList();
+    }
+
+    function showDashboard() {
+      const dashboardSection = document.getElementById('dashboard-section');
+      const historySection = document.getElementById('transaction-history-section');
+      const settingsSection = document.getElementById('account-settings-section');
+      const pageTitle = document.querySelector('.page-title'); // Get the page title element
+      
+      dashboardSection.style.display = 'block';
+      historySection.classList.remove('active');
+      settingsSection.classList.remove('active');
+      
+      // Update navigation active state
+      document.querySelectorAll('.sidebar button').forEach(btn => {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-current', null);
+      });
+      const dashboardBtn = document.querySelector('[data-page="dashboard"]');
+      dashboardBtn.classList.add('active');
+      dashboardBtn.setAttribute('aria-current', 'page');
+
+      // Update page title
+      pageTitle.textContent = 'Dashboard';
+    }
+
+    function updateTransactionList() {
+      const tbody = document.getElementById('transaction-list');
+      const typeFilter = document.getElementById('type-filter').value;
+      const categoryFilter = document.getElementById('category-filter').value;
+      const dateFrom = document.getElementById('date-from').value;
+      const dateTo = document.getElementById('date-to').value;
+
+      // Filter transactions
+      let filteredTransactions = [...currentUserTransactions];
+
+      if (typeFilter) {
+        filteredTransactions = filteredTransactions.filter(t => t.type === typeFilter);
+      }
+      if (categoryFilter) {
+        filteredTransactions = filteredTransactions.filter(t => t.category === categoryFilter);
+      }
+      if (dateFrom) {
+        filteredTransactions = filteredTransactions.filter(t => t.date >= dateFrom);
+      }
+      if (dateTo) {
+        filteredTransactions = filteredTransactions.filter(t => t.date <= dateTo);
+      }
+
+      // Sort transactions by date (oldest to newest)
+      filteredTransactions.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      // Clear existing rows
+      tbody.innerHTML = '';
+
+      if (filteredTransactions.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" class="no-transactions">No transactions found</td>
+          </tr>
+        `;
+        return;
+      }
+
+      // Add filtered transactions
+      filteredTransactions.forEach(transaction => {
+        const date = new Date(transaction.date);
+        const formattedDate = date.toLocaleString('en-PH', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        // Format category with first letter capitalized
+        const formattedCategory = transaction.category
+          .split('-')
+          .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+          .join(' ');
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${formattedDate}</td>
+            <td>
+              <span class="transaction-type ${transaction.type}">
+                ${transaction.type.charAt(0).toUpperCase() + transaction.type.slice(1)}
+              </span>
+            </td>
+            <td>${formattedCategory}</td>
+            <td>${transaction.description || '-'}</td>
+            <td class="transaction-amount ${transaction.type}">
+              ${transaction.type === 'income' ? '+' : '-'}
+              ${formatCurrency(transaction.amount).replace('₱', '')}
+            </td>
+             <td>
+<button class="delete-btn" onclick="openConfirmationModal('${transaction.id}', '${transaction.type}', ${transaction.amount})">Delete</button>      </td>
+          </tr>
+        `;
+      });
+    }
+
+    
+
+    // Make deleteTransaction function globally accessible
+    window.deleteTransaction = async function(transactionId, transactionType, amount) {
+    const user = auth.currentUser ;
+    if (!user) return;
+
+    try {
+        // Reference to the transaction in the database
+        const transactionRef = ref(rtdb, `users/${user.uid}/transactions/${transactionId}`);
+        
+        // Remove the transaction
+        await remove(transactionRef);
+
+        // Update metrics based on the type of transaction
+        if (transactionType === 'income') {
+            totalIncome -= amount; // Deduct from total income
+        } else if (transactionType === 'expense') {
+            totalExpenses -= amount; // Deduct from total expenses
+        }
+
+        // Recalculate available income
+        availableIncome = totalIncome - totalExpenses;
+
+        // Update the metrics display
+        const totalIncomeElement = document.getElementById('total-income');
+        const totalExpensesElement = document.getElementById('total-expenses');
+        const availableIncomeElement = document.getElementById('available-income');
+
+        if (totalIncomeElement) {
+            totalIncomeElement.textContent = formatCurrency(totalIncome);
+        }
+        if (totalExpensesElement) {
+            totalExpensesElement.textContent = formatCurrency(totalExpenses);
+        }
+        if (availableIncomeElement) {
+            availableIncomeElement.textContent = formatCurrency(availableIncome);
+        }
+
+        // Update the transaction list
+        updateTransactionList();
+        showCustomAlert('Transaction deleted successfully!');
+    } catch (error) {
+        console.error('Error deleting transaction:', error);
+        showCustomAlert('Error deleting transaction. Please try again.', 'error');
+    }
+};
+
+    // Make the function globally accessible
+    window.openConfirmationModal = function(transactionId, transactionType, amount) {
+        window.transactionToDelete = { transactionId, transactionType, amount }; // Store the transaction details
+        const modal = document.getElementById('confirmation-modal');
+        modal.classList.add('active');
+    };
+
+    window.closeConfirmationModal = function() {
+        const modal = document.getElementById('confirmation-modal');
+        modal.classList.remove('active');
+        window.transactionToDelete = null; // Reset the variable
+    };
+
+    // Confirm deletion
+    document.getElementById('confirm-delete-btn').addEventListener('click', async function() {
+        if (window.transactionToDelete) {
+            const { transactionId, transactionType, amount } = window.transactionToDelete;
+            await deleteTransaction(transactionId, transactionType, amount); // Call the delete function
+            closeConfirmationModal(); // Close the modal after deletion
+            window.transactionToDelete = null; // Reset the variable
+        }
+    });
+
+    function clearFilters() {
+      // Reset all filter inputs
+      document.getElementById('type-filter').value = '';
+      document.getElementById('category-filter').value = '';
+      document.getElementById('date-from').value = '';
+      document.getElementById('date-to').value = '';
+
+      // Reset any active states or classes
+      const filterInputs = document.querySelectorAll('.filter-group select, .filter-group input');
+      filterInputs.forEach(input => {
+        input.classList.remove('active');
+      });
+
+      // Update the transaction list with cleared filters
+      updateTransactionList();
+    }
+
+    // Add event listeners for filters
+    document.getElementById('type-filter').addEventListener('change', updateTransactionList);
+    document.getElementById('category-filter').addEventListener('change', updateTransactionList);
+    document.getElementById('date-from').addEventListener('change', updateTransactionList);
+    document.getElementById('date-to').addEventListener('change', updateTransactionList);
+
+    // Add event listener for clear filters button
+    document.querySelector('.clear-filters').addEventListener('click', clearFilters);
+
+    // Update category filter options when transactions change
+    function updateCategoryFilter() {
+      const categoryFilter = document.getElementById('category-filter');
+      const categories = new Set();
+      
+      currentUserTransactions.forEach(transaction => {
+        if (transaction.category) {
+          categories.add(transaction.category);
+        }
+      });
+
+      const currentValue = categoryFilter.value;
+      categoryFilter.innerHTML = '<option value="">All Categories</option>';
+      
+      [...categories].sort().forEach(category => {
+        categoryFilter.innerHTML += `<option value="${category}">${
+          category.charAt(0).toUpperCase() + category.slice(1)
+        }</option>`;
+      });
+
+      categoryFilter.value = currentValue;
+    }
+
+    // Function to update transaction categories based on type
+    function updateTransactionCategories() {
+      const typeSelect = document.getElementById('transaction-type');
+      const categorySelect = document.getElementById('transaction-category');
+      const incomeCategories = [
+        "salary", "bonus", "business", "investments", "freelance", 
+        "rental", "commission", "other-income"
+      ];
+      const expenseCategories = [
+        "food", "transportation", "utilities", "rent", "healthcare", 
+        "education", "shopping", "entertainment", "debt", "savings", 
+        "insurance", "other-expense"
+      ];
+
+      // Clear existing options
+      categorySelect.innerHTML = '<option value="">Select Category</option>';
+
+      // Add categories based on type
+      if (typeSelect.value === 'income') {
+        incomeCategories.forEach(category => {
+          const formattedCategory = category
+            .split('-')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
+          categorySelect.innerHTML += `<option value="${category}">${formattedCategory}</option>`;
+        });
+      } else if (typeSelect.value === 'expense') {
+        expenseCategories.forEach(category => {
+          const formattedCategory = category
+            .split('-')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
+          categorySelect.innerHTML += `<option value="${category}">${formattedCategory}</option>`;
+        });
+      }
+    }
+
+    // Function to show account settings
+    function showAccountSettings() {
+      const dashboardSection = document.getElementById('dashboard-section');
+      const historySection = document.getElementById('transaction-history-section');
+      const settingsSection = document.getElementById('account-settings-section');
+      const pageTitle = document.querySelector('.page-title'); // Get the page title element
+      
+      dashboardSection.style.display = 'none';
+      historySection.classList.remove('active');
+      settingsSection.classList.add('active');
+      document.getElementById('transaction-modal').classList.remove('active');
+      
+      // Update navigation active state
+      document.querySelectorAll('.sidebar button').forEach(btn => {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-current', null);
+      });
+      const settingsBtn = document.querySelector('[data-page="account-settings"]');
+      settingsBtn.classList.add('active');
+      settingsBtn.setAttribute('aria-current', 'page');
+      
+      // Update page title
+      pageTitle.textContent = 'Account Settings';
+      
+      // Load user data
+      loadUserData();
+    }
+
+    // Function to load user data
+    async function loadUserData() {
+      try {
+        const user = auth.currentUser;
+        if (!user) throw new Error('User not authenticated');
+
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        if (userDoc.exists()) {
+          const userData = userDoc.data();
+          document.getElementById('username').value = userData.username || '';
+          document.getElementById('settings-username').textContent = userData.username || '';
+          document.getElementById('settings-email').textContent = user.email || '';
+        }
+      } catch (error) {
+        console.error("Error loading user data:", error);
+        alert("Error loading user data. Please try again.");
+      }
+    }
+
+    // Function to update username
+    window.updateUsername = async function() {
+        try {
+            const user = auth.currentUser;
+            if (!user) throw new Error('User not authenticated');
+
+            const newUsername = document.getElementById('username').value.trim();
+            const currentUsername = document.getElementById('settings-username').textContent;
+
+            if (!newUsername) {
+                showCustomAlert('Please enter a username', 'error');
+                return;
+            }
+
+            if (newUsername === currentUsername) {
+                showCustomAlert('Enter new username', 'error');
+                return;
+            }
+
+            const timestamp = new Date().toISOString();
+            const updateData = {
+                username: newUsername,
+                lastUpdated: timestamp
+            };
+
+            // Update in Firestore
+            await updateDoc(doc(db, "users", user.uid), updateData);
+
+            // Update in Realtime Database - only update the username field
+            const userRef = ref(rtdb, `users/${user.uid}`);
+            const userSnapshot = await get(userRef);
+            const currentData = userSnapshot.val() || {};
+            
+            // Preserve existing data and only update username
+            await update(userRef, {
+                ...currentData,
+                username: newUsername,
+                lastUpdated: timestamp
+            });
+
+            // Update username displays
+            document.getElementById('settings-username').textContent = newUsername;
+            document.querySelector('.username').textContent = `Hello, ${newUsername}`;
+
+            showCustomAlert('Username updated successfully!');
+        } catch (error) {
+            console.error("Error updating username:", error);
+            showCustomAlert(error.message || "Error updating username. Please try again.", 'error');
+        }
+    };
+
+    
+    // Function to change password
+    window.changePassword = async function() {
+      try {
+        const user = auth.currentUser;
+        if (!user) {
+          showCustomAlert('Please sign in again to change your password', 'error');
+          return;
+        }
+
+        const currentPassword = document.getElementById('current-password').value;
+        const newPassword = document.getElementById('new-password').value;
+        const confirmPassword = document.getElementById('confirm-password').value;
+
+        if (!currentPassword || !newPassword || !confirmPassword) {
+          showCustomAlert('Please fill in all password fields', 'error');
+          return;
+        }
+
+        if (newPassword !== confirmPassword) {
+          showCustomAlert('New passwords do not match', 'error');
+          return;
+        }
+
+        // Validate password strength
+        if (newPassword.length < 6) {
+          showCustomAlert('Password must be at least 6 characters long', 'error');
+          return;
+        }
+
+        try {
+          // Reauthenticate user
+          const credential = EmailAuthProvider.credential(user.email, currentPassword);
+          await reauthenticateWithCredential(user, credential);
+
+          // Update password
+          await updatePassword(user, newPassword);
+
+          // Clear password fields
+          document.getElementById('current-password').value = '';
+          document.getElementById('new-password').value = '';
+          document.getElementById('confirm-password').value = '';
+
+          showCustomAlert('Password changed successfully!', 'success');
+        } catch (authError) {
+          console.error("Authentication error:", authError);
+          if (authError.code === 'auth/invalid-credential') {
+            showCustomAlert('Current password is incorrect', 'error');
+          } else if (authError.code === 'auth/weak-password') {
+            showCustomAlert('New password is too weak. Please use a stronger password', 'error');
+          } else if (authError.code === 'auth/requires-recent-login') {
+            showCustomAlert('Your session has expired. Please sign in again to change your password', 'error');
+          } else {
+            showCustomAlert('Error changing password. Please try again.', 'error');
+          }
+        }
+      } catch (error) {
+        console.error("Error changing password:", error);
+        showCustomAlert('An unexpected error occurred. Please try again.', 'error');
+      }
+    }
+
+    // Function to show custom alert
+    function showCustomAlert(message, type = 'success') {
+      const alertBox = document.getElementById('customAlert');
+      alertBox.textContent = message;
+      alertBox.className = `custom-alert alert-${type}`;
+      alertBox.style.display = 'block';
+
+      // Auto hide after 3 seconds
+      setTimeout(() => {
+        alertBox.style.animation = 'fadeOut 0.5s ease-out';
+        setTimeout(() => {
+          alertBox.style.display = 'none';
+          alertBox.style.animation = 'slideIn 0.5s ease-out';
+        }, 500);
+      }, 3000);
+    }
+
+   // Add this function for password toggle functionality
+    window.togglePassword = function(inputId) {
+      const passwordInput = document.getElementById(inputId);
+      const passwordField = passwordInput.closest('.password-field');
+      const toggleButton = passwordField.querySelector('.password-toggle');
+      const icon = toggleButton.querySelector('i');
+      
+      if (passwordInput.type === 'password') {
+        passwordInput.type = 'text';
+        icon.classList.remove('fa-eye');
+        icon.classList.add('fa-eye-slash');
+      } else {
+        passwordInput.type = 'password';
+        icon.classList.remove('fa-eye-slash');
+        icon.classList.add('fa-eye');
+      }
+    }
+
+    // Password requirements for new password field
+    const newPasswordInput = document.getElementById('new-password');
+    const newPasswordRequirements = newPasswordInput.closest('.form-group').querySelector('.password-requirements');
+    const newPasswordLengthCheck = document.getElementById('new-password-length-check');
+    const newPasswordUppercaseCheck = document.getElementById('new-password-uppercase-check');
+    const newPasswordLowercaseCheck = document.getElementById('new-password-lowercase-check');
+    const newPasswordNumberCheck = document.getElementById('new-password-number-check');
+    const newPasswordSpecialCheck = document.getElementById('new-password-special-check');
+
+    function validateNewPassword() {
+      const password = newPasswordInput.value;
+      const checks = {
+        length: password.length >= 8,
+        uppercase: /[A-Z]/.test(password),
+        lowercase: /[a-z]/.test(password),
+        number: /[0-9]/.test(password),
+        special: /[!@#$%^&*(),.?":{}|<>]/.test(password)
+      };
+
+      newPasswordLengthCheck.classList.toggle('valid', checks.length);
+      newPasswordUppercaseCheck.classList.toggle('valid', checks.uppercase);
+      newPasswordLowercaseCheck.classList.toggle('valid', checks.lowercase);
+      newPasswordNumberCheck.classList.toggle('valid', checks.number);
+      newPasswordSpecialCheck.classList.toggle('valid', checks.special);
+
+      const allValid = Object.values(checks).every(Boolean);
+      const formGroup = newPasswordInput.closest('.form-group');
+      const errorMessage = formGroup.querySelector('.error-message');
+
+      if (newPasswordInput.value.length > 0 && !allValid) {
+        formGroup.classList.add('error');
+        errorMessage.style.display = 'block';
+      } else {
+        formGroup.classList.remove('error');
+        errorMessage.style.display = 'none';
+      }
+      return allValid;
+    }
+
+    newPasswordInput.addEventListener('focus', () => {
+      newPasswordRequirements.style.display = 'block';
+      setTimeout(() => {
+        newPasswordRequirements.classList.add('show');
+      }, 10);
+    });
+
+    newPasswordInput.addEventListener('blur', () => {
+      newPasswordRequirements.classList.remove('show');
+      setTimeout(() => {
+        newPasswordRequirements.style.display = 'none';
+      }, 300);
+      validateNewPassword(); // Validate when focus is lost as well
+    });
+
+    newPasswordInput.addEventListener('keyup', validateNewPassword);
+
+    // Modify changePassword function to include new password validation
+    const originalChangePassword = window.changePassword;
+    window.changePassword = async function() {
+      const newPassword = document.getElementById('new-password').value;
+
+      // Only run detailed validation if the new password field is not empty
+      if (newPassword.length > 0) {
+        const isNewPasswordValid = validateNewPassword();
+        if (!isNewPasswordValid) {
+          showCustomAlert('New password does not meet all requirements.', 'error');
+          return;
+        }
+      }
+
+      // Call the original changePassword function after validation
+      await originalChangePassword();
+    };
+
+    // Real-time password match validation
+    const confirmPasswordInput = document.getElementById('confirm-password');
+    const passwordMismatchError = document.getElementById('confirm-password-error');
+
+    function validatePasswordMatch() {
+      const newPassword = newPasswordInput.value;
+      const confirmPassword = confirmPasswordInput.value;
+      const formGroup = confirmPasswordInput.closest('.form-group');
+
+      if (confirmPassword.length > 0 && newPassword !== confirmPassword) {
+        formGroup.classList.add('error');
+        passwordMismatchError.style.display = 'block';
+        return false;
+      } else {
+        formGroup.classList.remove('error');
+        passwordMismatchError.style.display = 'none';
+        return true;
+      }
+    }
+
+    newPasswordInput.addEventListener('keyup', validatePasswordMatch);
+    confirmPasswordInput.addEventListener('keyup', validatePasswordMatch);
+    newPasswordInput.addEventListener('blur', validatePasswordMatch);
+    confirmPasswordInput.addEventListener('blur', validatePasswordMatch);
+
+    // Re-modify changePassword function to include password match validation
+    const originalChangePasswordV2 = window.changePassword; // Store the already modified changePassword
+    window.changePassword = async function() {
+      const newPassword = document.getElementById('new-password').value;
+      const confirmPassword = document.getElementById('confirm-password').value;
+
+      // Perform password strength validation if new password is not empty
+      if (newPassword.length > 0) {
+        const isNewPasswordValid = validateNewPassword();
+        if (!isNewPasswordValid) {
+          showCustomAlert('New password does not meet all requirements.', 'error');
+          return;
+        }
+      }
+
+      // Perform password match validation if both new and confirm password fields are not empty
+      if (newPassword.length > 0 || confirmPassword.length > 0) {
+        const isPasswordMatch = validatePasswordMatch();
+        if (!isPasswordMatch) {
+          showCustomAlert('New passwords do not match.', 'error');
+          return;
+        }
+      }
+
+      // Call the original (modified) changePassword function after all validations
+      await originalChangePasswordV2();
+    };
+  </script>
+
+  <!-- Add this right after the body tag opens -->
+  <div id="customAlert" class="custom-alert"></div>
+</body>
+</html>
+
